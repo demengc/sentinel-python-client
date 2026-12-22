@@ -25,7 +25,7 @@ class _ClearValue:
 CLEAR: Any = _ClearValue()
 """Pass as a field value in :class:`UpdateLicenseRequest` to clear the stored value.
 Sends the appropriate empty/reset value per field type (empty string for text fields,
-empty collection for collection fields, epoch for expiration)."""
+empty collection for collection fields, epoch for expiration, 0 for inactive thresholds)."""
 
 CLEAR_EXPIRATION = datetime(1970, 1, 1, tzinfo=UTC)
 """Pass as ``expiration`` in :class:`UpdateLicenseRequest` to clear a license's expiration
@@ -43,6 +43,8 @@ class CreateLicenseRequest:
     note: str | None = None
     connections: dict[str, str] | None = None
     additional_entitlements: set[str] | None = None
+    inactive_servers_threshold: int | None = None
+    inactive_ip_addresses_threshold: int | None = None
 
     def to_body(self) -> dict[str, Any]:
         body: dict[str, Any] = {"product": self.product}
@@ -56,6 +58,10 @@ class CreateLicenseRequest:
             body["maxServers"] = self.max_servers
         if self.max_ips is not None:
             body["maxIps"] = self.max_ips
+        if self.inactive_servers_threshold is not None:
+            body["inactiveServersThreshold"] = self.inactive_servers_threshold
+        if self.inactive_ip_addresses_threshold is not None:
+            body["inactiveIpAddressesThreshold"] = self.inactive_ip_addresses_threshold
         if self.note is not None:
             body["note"] = self.note
         if self.connections is not None:
@@ -72,6 +78,8 @@ _CLEAR_JSON_VALUES: dict[str, Any] = {
     "ips": [],
     "additionalEntitlements": [],
     "expiration": datetime(1970, 1, 1, tzinfo=UTC).isoformat(),
+    "inactiveServersThreshold": 0,
+    "inactiveIpAddressesThreshold": 0,
 }
 
 _FIELD_TO_JSON: dict[str, str] = {
@@ -80,6 +88,8 @@ _FIELD_TO_JSON: dict[str, str] = {
     "expiration": "expiration",
     "max_servers": "maxServers",
     "max_ips": "maxIps",
+    "inactive_servers_threshold": "inactiveServersThreshold",
+    "inactive_ip_addresses_threshold": "inactiveIpAddressesThreshold",
     "note": "note",
     "blacklist_reason": "blacklistReason",
     "connections": "connections",
@@ -104,6 +114,8 @@ class UpdateLicenseRequest:
     servers: set[str] | None = None
     ips: set[str] | None = None
     additional_entitlements: set[str] | None = None
+    inactive_servers_threshold: int | None = None
+    inactive_ip_addresses_threshold: int | None = None
 
     def to_body(self) -> dict[str, Any]:
         body: dict[str, Any] = {}

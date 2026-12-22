@@ -52,6 +52,10 @@ class License(_CamelModel):
     expiration: datetime | None = None
     max_servers: int
     max_ips: int
+    inactive_servers_threshold: int | None = None
+    """Days before an inactive server is removed (-1 = disabled). None = global setting."""
+    inactive_ip_addresses_threshold: int | None = None
+    """Days before an inactive IP is removed (-1 = disabled). None = global setting."""
     note: str | None = None
     connections: dict[str, str] = {}
     sub_users: list[SubUser] = []

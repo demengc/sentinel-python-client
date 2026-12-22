@@ -23,6 +23,8 @@ SAMPLE_LICENSE_JSON = {
         "expiration": "2026-01-01T00:00:00Z",
         "maxServers": 5,
         "maxIps": 10,
+        "inactiveServersThreshold": 30,
+        "inactiveIpAddressesThreshold": -1,
         "note": "Test license",
         "connections": {"discord": "123456789"},
         "subUsers": [{"platform": "discord", "value": "987654321"}],

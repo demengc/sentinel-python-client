@@ -78,6 +78,8 @@ def test_full_license_from_json(sample_license_json):
     assert lic.expiration == datetime(2026, 1, 1, tzinfo=UTC)
     assert lic.max_servers == 5
     assert lic.max_ips == 10
+    assert lic.inactive_servers_threshold == 30
+    assert lic.inactive_ip_addresses_threshold == -1
     assert lic.note == "Test license"
     assert lic.connections == {"discord": "123456789"}
     assert len(lic.sub_users) == 1
@@ -112,6 +114,8 @@ def test_license_null_optional_fields():
     lic = License.model_validate(data)
     assert lic.tier is None
     assert lic.expiration is None
+    assert lic.inactive_servers_threshold is None
+    assert lic.inactive_ip_addresses_threshold is None
     assert lic.note is None
     assert lic.connections == {}
     assert lic.sub_users == []

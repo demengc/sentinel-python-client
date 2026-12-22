@@ -47,6 +47,18 @@ class TestCreateLicenseRequest:
         assert body["key"] == "KEY-1"
         assert body["expiration"] == "2026-01-01T00:00:00+00:00"
 
+    def test_to_body_includes_inactive_thresholds(self):
+        req = CreateLicenseRequest(
+            product="prod_1",
+            inactive_servers_threshold=30,
+            inactive_ip_addresses_threshold=-1,
+        )
+        assert req.to_body() == {
+            "product": "prod_1",
+            "inactiveServersThreshold": 30,
+            "inactiveIpAddressesThreshold": -1,
+        }
+
 
 class TestUpdateLicenseRequest:
     def test_tracks_set_fields(self):
@@ -88,6 +100,15 @@ class TestUpdateLicenseRequest:
         req = UpdateLicenseRequest(expiration=CLEAR)
         body = req.to_body()
         assert body["expiration"] == "1970-01-01T00:00:00+00:00"
+
+    def test_clear_sends_zero_for_inactive_thresholds(self):
+        req = UpdateLicenseRequest(
+            inactive_servers_threshold=14, inactive_ip_addresses_threshold=CLEAR
+        )
+        assert req.to_body() == {
+            "inactiveServersThreshold": 14,
+            "inactiveIpAddressesThreshold": 0,
+        }
 
     def test_clear_mixed_with_values(self):
         req = UpdateLicenseRequest(note=CLEAR, max_servers=10)
