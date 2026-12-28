@@ -128,9 +128,7 @@ class SentinelHttpClient:
             kwargs["content"] = json.dumps(json_body)
         try:
             response = self._client.request(method, url, **kwargs)
-        except httpx.TimeoutException as e:
-            raise SentinelConnectionError("Failed to connect to Sentinel API", e) from e
-        except httpx.NetworkError as e:
+        except httpx.TransportError as e:
             raise SentinelConnectionError("Failed to connect to Sentinel API", e) from e
 
         return _parse_response(
@@ -179,9 +177,7 @@ class AsyncSentinelHttpClient:
             kwargs["content"] = json.dumps(json_body)
         try:
             response = await self._client.request(method, url, **kwargs)
-        except httpx.TimeoutException as e:
-            raise SentinelConnectionError("Failed to connect to Sentinel API", e) from e
-        except httpx.NetworkError as e:
+        except httpx.TransportError as e:
             raise SentinelConnectionError("Failed to connect to Sentinel API", e) from e
 
         return _parse_response(

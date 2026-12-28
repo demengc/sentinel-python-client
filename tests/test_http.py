@@ -6,6 +6,7 @@ from sentinel._exceptions import SentinelApiError, SentinelConnectionError
 from sentinel._http import AsyncSentinelHttpClient, SentinelHttpClient
 
 BASE = "https://sentinel.example.com"
+CONNECTION_ERRORS = (httpx.ConnectError, httpx.ReadTimeout, httpx.RemoteProtocolError)
 
 
 class TestSentinelHttpClient:
@@ -107,12 +108,15 @@ class TestSentinelHttpClient:
         )
         assert client._base_url == "https://sentinel.example.com"
 
+    @pytest.mark.parametrize("error", CONNECTION_ERRORS)
     @respx.mock
-    def test_connection_error(self):
-        respx.get(f"{BASE}/api/v2/licenses/X").mock(side_effect=httpx.ConnectError("refused"))
+    def test_connection_error(self, error):
+        cause = error("connection failed")
+        respx.get(f"{BASE}/api/v2/licenses/X").mock(side_effect=cause)
         client = self._make_client()
-        with pytest.raises(SentinelConnectionError, match="Failed to connect"):
+        with pytest.raises(SentinelConnectionError, match="Failed to connect") as exc_info:
             client.request("GET", "/api/v2/licenses/X")
+        assert exc_info.value.__cause__ is cause
 
 
 class TestAsyncSentinelHttpClient:
@@ -136,3 +140,13 @@ class TestAsyncSentinelHttpClient:
         with pytest.raises(SentinelApiError) as exc_info:
             await client.request("GET", "/api/v2/licenses/X")
         assert exc_info.value.http_status == 500
+
+    @pytest.mark.parametrize("error", CONNECTION_ERRORS)
+    @respx.mock
+    async def test_connection_error(self, error):
+        cause = error("connection failed")
+        respx.get(f"{BASE}/api/v2/licenses/X").mock(side_effect=cause)
+        client = AsyncSentinelHttpClient(base_url=BASE, api_key="test-key")
+        with pytest.raises(SentinelConnectionError, match="Failed to connect") as exc_info:
+            await client.request("GET", "/api/v2/licenses/X")
+        assert exc_info.value.__cause__ is cause
