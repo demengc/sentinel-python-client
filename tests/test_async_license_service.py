@@ -3,6 +3,7 @@ import json
 import pytest
 import respx
 
+from sentinel._exceptions import SentinelApiError
 from sentinel._http import AsyncSentinelHttpClient
 from sentinel.models.requests import CreateLicenseRequest, ListLicensesRequest, ValidationRequest
 from sentinel.models.validation import ValidationResultType
@@ -86,3 +87,18 @@ class TestAsyncCrud:
         )
         page = await service.list(ListLicensesRequest())
         assert page.total_elements == 1
+
+    @respx.mock
+    async def test_regenerate_key_forwards_empty_key_for_validation(self, service):
+        route = respx.post(f"{BASE}/api/v2/licenses/KEY-1/regenerate-key").respond(
+            400, json={"type": "VALIDATION_ERROR", "message": "Invalid license key format"}
+        )
+        with pytest.raises(SentinelApiError):
+            await service.regenerate_key("KEY-1", new_key="")
+        assert route.calls.last.request.url.params["newKey"] == ""
+
+    @respx.mock
+    async def test_regenerate_key_rejects_non_string_key(self, service):
+        with pytest.raises(ValueError, match="new_key"):
+            await service.regenerate_key("KEY-1", new_key=False)
+        assert not respx.calls

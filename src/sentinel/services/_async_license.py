@@ -25,7 +25,7 @@ from sentinel.services._async_operations import (
     AsyncLicenseServerOperations,
     AsyncLicenseSubUserOperations,
 )
-from sentinel.services._license import _parse_failure_details
+from sentinel.services._license import _parse_failure_details, _regenerate_key_params
 
 _BASE_PATH = "/api/v2/licenses"
 
@@ -99,7 +99,7 @@ class AsyncLicenseService:
         await self._http.request("DELETE", f"{_BASE_PATH}/{key}")
 
     async def regenerate_key(self, key: str, new_key: str | None = None) -> License:
-        params = {"newKey": new_key} if new_key else None
+        params = _regenerate_key_params(new_key)
         resp = await self._http.request(
             "POST", f"{_BASE_PATH}/{key}/regenerate-key", query_params=params
         )

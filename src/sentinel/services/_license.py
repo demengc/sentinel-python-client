@@ -33,6 +33,14 @@ from sentinel.services._operations import (
 _BASE_PATH = "/api/v2/licenses"
 
 
+def _regenerate_key_params(new_key: str | None) -> dict[str, str] | None:
+    if new_key is None:
+        return None
+    if not isinstance(new_key, str):
+        raise ValueError("new_key must be a string or None")
+    return {"newKey": new_key}
+
+
 class LicenseService:
     def __init__(
         self,
@@ -98,7 +106,7 @@ class LicenseService:
         self._http.request("DELETE", f"{_BASE_PATH}/{key}")
 
     def regenerate_key(self, key: str, new_key: str | None = None) -> License:
-        params = {"newKey": new_key} if new_key else None
+        params = _regenerate_key_params(new_key)
         resp = self._http.request(
             "POST", f"{_BASE_PATH}/{key}/regenerate-key", query_params=params
         )

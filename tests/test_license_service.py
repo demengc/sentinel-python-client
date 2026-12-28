@@ -3,6 +3,7 @@ import json
 import pytest
 import respx
 
+from sentinel._exceptions import SentinelApiError
 from sentinel._http import SentinelHttpClient
 from sentinel.models.requests import (
     CreateLicenseRequest,
@@ -107,10 +108,11 @@ class TestCrud:
 
     @respx.mock
     def test_regenerate_key(self, service):
-        respx.post(url__startswith=f"{BASE}/api/v2/licenses/KEY-1/regenerate-key").respond(
+        route = respx.post(f"{BASE}/api/v2/licenses/KEY-1/regenerate-key").respond(
             200, json=SAMPLE_API_SUCCESS
         )
         lic = service.regenerate_key("KEY-1")
+        assert "newKey" not in route.calls.last.request.url.params
         assert lic.key == "KEY-ABC-123"
 
     @respx.mock
@@ -120,3 +122,18 @@ class TestCrud:
         )
         lic = service.regenerate_key("KEY-1", new_key="NEW-KEY")
         assert lic.key == "KEY-ABC-123"
+
+    @respx.mock
+    def test_regenerate_key_forwards_empty_key_for_validation(self, service):
+        route = respx.post(f"{BASE}/api/v2/licenses/KEY-1/regenerate-key").respond(
+            400, json={"type": "VALIDATION_ERROR", "message": "Invalid license key format"}
+        )
+        with pytest.raises(SentinelApiError):
+            service.regenerate_key("KEY-1", new_key="")
+        assert route.calls.last.request.url.params["newKey"] == ""
+
+    @respx.mock
+    def test_regenerate_key_rejects_non_string_key(self, service):
+        with pytest.raises(ValueError, match="new_key"):
+            service.regenerate_key("KEY-1", new_key=False)
+        assert not respx.calls
